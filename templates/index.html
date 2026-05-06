@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NewAPI Monitor</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #101418;
+            --panel: #161c22;
+            --panel-2: #1d242b;
+            --border: #2a333d;
+            --text: #e8edf2;
+            --muted: #9aa7b4;
+            --quiet: #6f7d8a;
+            --green: #2ea66d;
+            --yellow: #d6a23b;
+            --red: #d95c59;
+            --deep-red: #8f2d3a;
+            --gray: #36404a;
+            --blue: #4c91d9;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .shell {
+            width: min(1480px, calc(100vw - 32px));
+            margin: 0 auto;
+            padding: 24px 0 40px;
+        }
+        header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+        }
+        h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+        .subtitle {
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        button {
+            height: 34px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--panel-2);
+            color: var(--text);
+            padding: 0 13px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        button.primary {
+            background: var(--blue);
+            border-color: var(--blue);
+            color: white;
+            font-weight: 650;
+        }
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 18px;
+            align-items: center;
+            padding: 18px 0 12px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+        }
+        .swatch {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        .green { background: var(--green); }
+        .yellow { background: var(--yellow); }
+        .red { background: var(--red); }
+        .deep-red { background: var(--deep-red); }
+        .gray { background: var(--gray); }
+        .site-switcher {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin: 4px 0 12px;
+        }
+        .site-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            max-width: 260px;
+            height: 34px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--panel-2);
+            color: var(--muted);
+            padding: 0 11px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .site-tab.active {
+            color: var(--text);
+            border-color: var(--blue);
+            background: rgba(76, 145, 217, .14);
+        }
+        .site-tab-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .site-tab-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: rgba(217, 92, 89, .18);
+            color: #ffd4d0;
+            font-size: 11px;
+        }
+        .alerts {
+            margin: 10px 0 16px;
+            display: grid;
+            gap: 8px;
+        }
+        .alert {
+            border: 1px solid rgba(217, 92, 89, .45);
+            background: rgba(217, 92, 89, .08);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: #ffd4d0;
+            font-size: 13px;
+        }
+        .site {
+            margin-top: 18px;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .site-header {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            background: #141a20;
+        }
+        .site-title {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .site-title strong {
+            font-size: 17px;
+        }
+        .site-url {
+            color: var(--quiet);
+            font-size: 12px;
+        }
+        .site-meta {
+            color: var(--muted);
+            font-size: 12px;
+            text-align: right;
+            line-height: 1.6;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            height: 22px;
+            padding: 0 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        .badge.ok {
+            color: #a7f2c8;
+            border-color: rgba(46, 166, 109, .5);
+            background: rgba(46, 166, 109, .08);
+        }
+        .badge.bad {
+            color: #ffd4d0;
+            border-color: rgba(217, 92, 89, .5);
+            background: rgba(217, 92, 89, .08);
+        }
+        .channels {
+            display: grid;
+        }
+        .channel {
+            display: grid;
+            grid-template-columns: minmax(220px, 300px) 1fr minmax(110px, 150px);
+            gap: 14px;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(42, 51, 61, .75);
+        }
+        .channel:last-child { border-bottom: 0; }
+        .channel-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .channel-name strong {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 14px;
+        }
+        .channel-id {
+            color: var(--quiet);
+            font-size: 12px;
+            margin-top: 4px;
+        }
+        .status-bar {
+            display: flex;
+            gap: 2px;
+            overflow-x: auto;
+            padding: 4px 0;
+            min-width: 0;
+            scrollbar-width: none;
+            cursor: grab;
+        }
+        .status-bar::-webkit-scrollbar { display: none; }
+        .status-bar.dragging { cursor: grabbing; }
+        .slot {
+            flex: 1 0 5px;
+            min-width: 5px;
+            height: 30px;
+            border-radius: 2px;
+            cursor: pointer;
+        }
+        .slot:hover {
+            outline: 1px solid rgba(255,255,255,.45);
+            transform: scaleY(1.16);
+        }
+        .summary {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.55;
+            text-align: right;
+        }
+        .empty {
+            padding: 28px 16px;
+            color: var(--muted);
+            text-align: center;
+            font-size: 13px;
+        }
+        .footer {
+            color: var(--quiet);
+            font-size: 12px;
+            margin-top: 16px;
+            text-align: right;
+        }
+        .tooltip {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            min-width: 250px;
+            max-width: min(360px, calc(100vw - 24px));
+            background: #202832;
+            border: 1px solid #3a4652;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, .38);
+            pointer-events: none;
+            font-size: 12px;
+        }
+        .tooltip.visible { display: block; }
+        .tooltip-title {
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: white;
+        }
+        .tip-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 14px;
+            margin-top: 5px;
+            color: var(--muted);
+        }
+        .tip-row span:last-child {
+            color: var(--text);
+            text-align: right;
+        }
+        .errors {
+            margin-top: 9px;
+            padding-top: 8px;
+            border-top: 1px solid #3a4652;
+        }
+        @media (max-width: 860px) {
+            .shell { width: min(100vw - 20px, 1480px); padding-top: 16px; }
+            header, .site-header {
+                grid-template-columns: 1fr;
+                display: grid;
+            }
+            .actions { justify-content: flex-start; }
+            .site-tab {
+                flex: 1 1 160px;
+                justify-content: center;
+            }
+            .site-meta { text-align: left; }
+            .channel {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            .summary { text-align: left; }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <header>
+            <div>
+                <h1>NewAPI Monitor</h1>
+                <div class="subtitle">多站点渠道日志可用性监控 · 过去 {{ display_hours }} 小时</div>
+            </div>
+            <div class="actions">
+                <button class="primary" id="refresh-btn" type="button">刷新数据</button>
+                {% if auth_enabled %}
+                <form method="post" action="/logout">
+                    <button type="submit">退出</button>
+                </form>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="legend">
+            <span class="legend-item"><span class="swatch green"></span>成功率 80%+ / 耗时 &lt;3秒</span>
+            <span class="legend-item"><span class="swatch yellow"></span>成功率 60-80% / 耗时 3-10秒</span>
+            <span class="legend-item"><span class="swatch red"></span>成功率 30-60% / 耗时 &gt;10秒</span>
+            <span class="legend-item"><span class="swatch deep-red"></span>成功率 &lt;30%</span>
+            <span class="legend-item"><span class="swatch gray"></span>无数据</span>
+        </div>
+
+        <div id="site-switcher" class="site-switcher"></div>
+        <div id="alerts" class="alerts"></div>
+        <div id="content"><div class="empty">加载中...</div></div>
+        <div id="footer" class="footer"></div>
+    </div>
+
+    <div id="tooltip" class="tooltip"></div>
+
+    <script>
+        let statusData = null;
+        let selectedSiteId = localStorage.getItem('selectedSiteId') || '';
+        const colors = {
+            green: '#2ea66d',
+            yellow: '#d6a23b',
+            red: '#d95c59',
+            deepRed: '#8f2d3a',
+            gray: '#36404a'
+        };
+
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value ?? '';
+            return div.innerHTML;
+        }
+
+        function formatTime(timestamp) {
+            if (!timestamp) return '从未';
+            return new Date(timestamp * 1000).toLocaleString('zh-CN', {
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function statusColor(slot) {
+            if (!slot.has_data) return colors.gray;
+            if (slot.success_rate >= 80) return colors.green;
+            if (slot.success_rate >= 60) return colors.yellow;
+            if (slot.success_rate >= 30) return colors.red;
+            return colors.deepRed;
+        }
+
+        function timingColor(slot) {
+            if (!slot.has_timing_data || slot.avg_response_time === null) return colors.gray;
+            if (slot.avg_response_time < 3000) return colors.green;
+            if (slot.avg_response_time <= 10000) return colors.yellow;
+            return colors.red;
+        }
+
+        function renderSiteSwitcher(sites) {
+            const container = document.getElementById('site-switcher');
+            if (!sites || sites.length <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            container.innerHTML = sites.map(site => {
+                const active = site.id === selectedSiteId ? ' active' : '';
+                const count = site.active_alert_count > 0
+                    ? `<span class="site-tab-count">${site.active_alert_count}</span>`
+                    : '';
+                return `
+                    <button class="site-tab${active}" type="button" data-site-id="${escapeHtml(site.id)}" title="${escapeHtml(site.name)}">
+                        <span class="site-tab-name">${escapeHtml(site.name)}</span>
+                        ${count}
+                    </button>
+                `;
+            }).join('');
+            container.querySelectorAll('.site-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    selectedSiteId = tab.dataset.siteId;
+                    localStorage.setItem('selectedSiteId', selectedSiteId);
+                    render(statusData);
+                });
+            });
+        }
+
+        function renderAlerts(alerts, siteId) {
+            const container = document.getElementById('alerts');
+            const filteredAlerts = (alerts || []).filter(alert => alert.site_id === siteId);
+            if (filteredAlerts.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            container.innerHTML = filteredAlerts.slice(0, 6).map(alert => `
+                <div class="alert">
+                    <strong>${escapeHtml(alert.title)}</strong>
+                    <div>${escapeHtml(alert.message)}</div>
+                </div>
+            `).join('');
+        }
+
+        function render(data) {
+            statusData = data;
+            const content = document.getElementById('content');
+            if (!data.sites || data.sites.length === 0) {
+                document.getElementById('site-switcher').innerHTML = '';
+                renderAlerts([], '');
+                content.innerHTML = '<div class="empty">暂无站点，请检查 config.yaml</div>';
+                return;
+            }
+
+            if (!data.sites.some(site => site.id === selectedSiteId)) {
+                selectedSiteId = data.sites[0].id;
+                localStorage.setItem('selectedSiteId', selectedSiteId);
+            }
+
+            renderSiteSwitcher(data.sites);
+            renderAlerts(data.alerts, selectedSiteId);
+            const site = data.sites.find(item => item.id === selectedSiteId);
+            if (!site) {
+                content.innerHTML = '<div class="empty">站点数据不存在</div>';
+                return;
+            }
+
+            content.innerHTML = (() => {
+                const siteBadge = site.last_sync_ok
+                    ? '<span class="badge ok">同步正常</span>'
+                    : '<span class="badge bad">同步异常</span>';
+                const alertBadge = site.active_alert_count > 0
+                    ? `<span class="badge bad">${site.active_alert_count} 个告警</span>`
+                    : '<span class="badge ok">无告警</span>';
+                const channels = site.channels || [];
+                const channelHtml = channels.length === 0
+                    ? '<div class="empty">暂无渠道数据。enabled 模式会在首次同步成功后显示渠道。</div>'
+                    : channels.map(channel => renderChannel(site, channel)).join('');
+
+                return `
+                    <section class="site">
+                        <div class="site-header">
+                            <div>
+                                <div class="site-title">
+                                    <strong>${escapeHtml(site.name)}</strong>
+                                    ${siteBadge}
+                                    ${alertBadge}
+                                </div>
+                                <div class="site-url">${escapeHtml(site.base_url)}</div>
+                            </div>
+                            <div class="site-meta">
+                                <div>最后同步：${formatTime(site.last_sync_at)}</div>
+                                ${site.last_error ? `<div>${escapeHtml(site.last_error)}</div>` : ''}
+                            </div>
+                        </div>
+                        <div class="channels">${channelHtml}</div>
+                    </section>
+                `;
+            })();
+
+            initBars();
+            document.getElementById('footer').textContent = `页面生成：${formatTime(data.generated_at)}`;
+        }
+
+        function renderChannel(site, channel) {
+            const alertMark = channel.active_alerts && channel.active_alerts.length
+                ? '<span class="badge bad">告警中</span>'
+                : '';
+            const slots = channel.slots.map((slot, index) => {
+                const top = statusColor(slot);
+                const bottom = timingColor(slot);
+                return `
+                    <div class="slot"
+                         style="background: linear-gradient(to bottom, ${top} 0%, ${top} 50%, ${bottom} 50%, ${bottom} 100%);"
+                         data-site-id="${escapeHtml(site.id)}"
+                         data-channel-id="${channel.id}"
+                         data-slot-index="${index}">
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="channel">
+                    <div>
+                        <div class="channel-name">
+                            <strong title="${escapeHtml(channel.name)}">${escapeHtml(channel.name)}</strong>
+                            ${alertMark}
+                        </div>
+                        <div class="channel-id">ID ${channel.id} · ${escapeHtml(channel.source || 'configured')}</div>
+                    </div>
+                    <div class="status-bar">${slots}</div>
+                    <div class="summary">
+                        <div>请求 ${channel.summary.total}</div>
+                        <div>错误 ${channel.summary.errors} · ${channel.summary.error_rate}%</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function initBars() {
+            document.querySelectorAll('.status-bar').forEach(bar => {
+                bar.scrollLeft = bar.scrollWidth;
+                let down = false;
+                let startX = 0;
+                let scrollLeft = 0;
+                let moved = false;
+
+                bar.addEventListener('mousedown', event => {
+                    down = true;
+                    moved = false;
+                    startX = event.pageX - bar.offsetLeft;
+                    scrollLeft = bar.scrollLeft;
+                    bar.classList.add('dragging');
+                });
+                bar.addEventListener('mouseleave', () => {
+                    down = false;
+                    bar.classList.remove('dragging');
+                    hideTooltip();
+                });
+                bar.addEventListener('mouseup', () => {
+                    down = false;
+                    bar.classList.remove('dragging');
+                });
+                bar.addEventListener('mousemove', event => {
+                    if (!down) return;
+                    const x = event.pageX - bar.offsetLeft;
+                    const distance = x - startX;
+                    if (Math.abs(distance) > 4) {
+                        moved = true;
+                        event.preventDefault();
+                        bar.scrollLeft = scrollLeft - distance * 2;
+                    }
+                });
+                bar.querySelectorAll('.slot').forEach(slot => {
+                    slot.addEventListener('mouseenter', event => {
+                        if (!down) showTooltip(event, slot);
+                    });
+                    slot.addEventListener('mouseleave', hideTooltip);
+                    slot.addEventListener('click', event => {
+                        if (!moved) showTooltip(event, slot);
+                    });
+                });
+            });
+        }
+
+        function showTooltip(event, element) {
+            const site = statusData.sites.find(item => item.id === element.dataset.siteId);
+            if (!site) return;
+            const channel = site.channels.find(item => item.id === Number(element.dataset.channelId));
+            if (!channel) return;
+            const slot = channel.slots[Number(element.dataset.slotIndex)];
+            if (!slot) return;
+
+            const tooltip = document.getElementById('tooltip');
+            const timing = slot.has_timing_data ? `${(slot.avg_response_time / 1000).toFixed(2)} 秒` : '无数据';
+            const errors = slot.top_errors && slot.top_errors.length
+                ? `<div class="errors">${slot.top_errors.map(([code, count]) => `
+                    <div class="tip-row"><span>${escapeHtml(code)}</span><span>${count} 次</span></div>
+                `).join('')}</div>`
+                : '';
+            tooltip.innerHTML = `
+                <div class="tooltip-title">${escapeHtml(channel.name)}</div>
+                <div class="tip-row"><span>时间</span><span>${formatTime(slot.start)} - ${formatTime(slot.end)}</span></div>
+                <div class="tip-row"><span>请求</span><span>${slot.total}</span></div>
+                <div class="tip-row"><span>成功率</span><span>${slot.success_rate}%</span></div>
+                <div class="tip-row"><span>错误</span><span>${slot.errors} · ${slot.error_rate}%</span></div>
+                <div class="tip-row"><span>平均耗时</span><span>${timing}</span></div>
+                ${errors}
+            `;
+            tooltip.classList.add('visible');
+
+            const rect = element.getBoundingClientRect();
+            requestAnimationFrame(() => {
+                const tipRect = tooltip.getBoundingClientRect();
+                let left = rect.left + rect.width / 2 - tipRect.width / 2;
+                let top = rect.top - tipRect.height - 8;
+                if (top < 8) top = rect.bottom + 8;
+                if (left < 8) left = 8;
+                if (left + tipRect.width > window.innerWidth - 8) {
+                    left = window.innerWidth - tipRect.width - 8;
+                }
+                tooltip.style.left = `${left}px`;
+                tooltip.style.top = `${top}px`;
+            });
+        }
+
+        function hideTooltip() {
+            document.getElementById('tooltip').classList.remove('visible');
+        }
+
+        async function loadStatus() {
+            const response = await fetch('/api/status');
+            if (!response.ok) throw new Error('获取状态失败');
+            render(await response.json());
+        }
+
+        async function refreshData() {
+            const button = document.getElementById('refresh-btn');
+            button.disabled = true;
+            button.textContent = '刷新中';
+            try {
+                const response = await fetch('/api/refresh', { method: 'POST' });
+                const result = await response.json();
+                if (!result.success) throw new Error(result.message || '刷新失败');
+                await loadStatus();
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                button.disabled = false;
+                button.textContent = '刷新数据';
+            }
+        }
+
+        document.getElementById('refresh-btn').addEventListener('click', refreshData);
+        loadStatus().catch(error => {
+            document.getElementById('content').innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+        });
+        setInterval(() => loadStatus().catch(() => {}), 60000);
+    </script>
+</body>
+</html>

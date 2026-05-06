@@ -1,0 +1,83 @@
+# NewAPI 多站点渠道监控配置示例
+
+server:
+  host: 0.0.0.0
+  port: 8080
+  # 留空表示不启用访问保护；部署到公网时请设置一个足够长的口令。
+  dashboard_token: ""
+
+storage:
+  database_path: monitor.db
+  retention_days: 14
+
+scheduler:
+  fetch_interval_minutes: 5
+  log_lookback_minutes: 60
+  display_hours: 24
+  slot_interval_minutes: 5
+
+alert:
+  # 最近 window_minutes 内满足 min_requests 后，错误率或错误次数达到阈值就告警。
+  window_minutes: 15
+  min_requests: 10
+  error_rate_threshold: 0.5
+  error_count_threshold: 20
+  cooldown_minutes: 30
+  recovery_window_minutes: 15
+  site_fetch_failures_to_alert: 3
+
+notify:
+  enabled: false
+  # 旧版单 GET webhook 配置仍可用。例如 Bark / Server酱 / 自建 webhook。
+  url: ""
+  timeout_seconds: 10
+  params:
+    title: "{title}"
+    content: "{content}"
+    level: "{level}"
+    site: "{site_name}"
+    channel: "{channel_name}"
+    channel_id: "{channel_id}"
+  # 推荐新配置：可以同时配置多个通知通道。
+  channels:
+    - name: push_server
+      type: push_server
+      enabled: false
+      url: "http://localhost:8000/api/v1/push"
+      api_key: "替换为自己的key"
+      timeout_seconds: 10
+      json:
+        target: "MaZePeng"
+        type: "TEXT_CARD"
+        title: "{title}"
+        content: "{content}"
+        url: "https://www.mazepeng.com"
+    - name: get_webhook
+      type: get
+      enabled: false
+      url: "https://example.com/notify"
+      params:
+        title: "{title}"
+        content: "{content}"
+        level: "{level}"
+
+sites:
+  - id: site_a
+    name: 主站
+    base_url: https://newapi-a.example.com
+    # 原样写入 Authorization 头；如果你的 NewAPI 需要 Bearer 前缀，请在这里带上。
+    authorization: "Bearer your_admin_token"
+    new_api_user: "1"
+    channels:
+      # enabled 表示监控所有已启用渠道；explicit 表示只监控 ids。
+      mode: enabled
+      exclude_ids: []
+
+  - id: site_b
+    name: 备用站
+    base_url: https://newapi-b.example.com
+    authorization: "Bearer your_admin_token"
+    new_api_user: "1"
+    channels:
+      mode: explicit
+      ids: [1, 14]
